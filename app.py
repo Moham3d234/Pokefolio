@@ -1,6 +1,18 @@
+import os
 from flask import Flask, jsonify
+from models import db
 
 app = Flask(__name__)
+
+
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-key')
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL','sqlite:///pokefolio.db')
+
+db.init_app(app)
+
+if os.environ.get('CREATE_TABLES_ON_START', 'true') == 'true':
+    with app.app_context():
+        db.create_all()
 
 @app.route('/')
 def home():
