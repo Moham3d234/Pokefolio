@@ -1,5 +1,5 @@
 import os
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template
 from models import db
 
 app = Flask(__name__)
@@ -16,7 +16,7 @@ if os.environ.get('CREATE_TABLES_ON_START', 'true') == 'true':
 
 @app.route('/')
 def home():
-    return '<h1>Pokefolio</h1><p>Pokemon card portfolio tracker</p>'
+        return render_template('index.html')
 
 @app.route('/api/status')
 def status():
