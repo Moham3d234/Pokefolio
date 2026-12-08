@@ -1,6 +1,7 @@
 import os
 from flask import Flask, jsonify, render_template
 from models import db
+from cards import cards_bp
 
 app = Flask(__name__)
 
@@ -12,6 +13,7 @@ db.init_app(app)
 
 from auth import auth_bp
 app.register_blueprint(auth_bp)
+app.register_blueprint(cards_bp)
 
 if os.environ.get('CREATE_TABLES_ON_START', 'true') == 'true':
     with app.app_context():
@@ -27,3 +29,4 @@ def status():
     
 if __name__ =='__main__':
     app.run(host='0.0.0.0', port=8080, debug=True)
+
