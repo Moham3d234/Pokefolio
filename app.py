@@ -10,6 +10,9 @@ app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL','sqlite://
 
 db.init_app(app)
 
+from auth import auth_bp
+app.register_blueprint(auth_bp)
+
 if os.environ.get('CREATE_TABLES_ON_START', 'true') == 'true':
     with app.app_context():
         db.create_all()
