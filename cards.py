@@ -49,8 +49,8 @@ def get_card(card_id):
 
     card = response.json()
     return {'id' : card['id'], 'name': card['name'],'set': card['set']['name'], 'number': card.get('localId'), 'image': get_image(card), 'price': get_price(card),}                           
-  
-    
+
+
 @cards_bp.route('/api/cards/search', methods=['GET'])
 def api_search():
     name = request.args.get('name', '').strip()
@@ -75,7 +75,7 @@ def api_get_card(card_id):
     return jsonify(card), 200
 
 
-@cards_bp.route('search')
+@cards_bp.route('/search')
 def search_page():
     name = request.args.get('name', '').strip()
     cards = []
