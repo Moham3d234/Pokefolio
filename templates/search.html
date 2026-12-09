@@ -1,0 +1,28 @@
+{% extends 'base.html'%}
+{% block content %}
+
+<h1>Search cards</h1>
+
+<form method = "GET" action = "/search">
+    <input type="text" name="name" value="{{ name }}" placeholder="e.g pikachu ex">
+    <button type = "submit">Search</button>
+</form>
+
+{%if error%}
+<p class = "message">{{error}}</p>
+{% endif%}
+
+{% if name and not cards and not error %}
+<p>No cards found for "{{name}}".</p>
+{%endif%}
+
+<div class = "cards">
+    {% for card in cards%}
+    <div class = "card">
+        {% if card.image %}<img src = "{{card.image}}" alt = "{{ card.name }}">{%endif%}
+        <p><b> {{card.name}}</b>#{{card.number}}</p>
+        <a href="/collection/add/{{ card.id }}">Add to my collection</a>
+    </div>
+    {%endfor%}
+</div>
+{%endblock%}
