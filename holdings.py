@@ -3,7 +3,7 @@
 # session['user_id'] gets set when you log in (auth.py)
 
 from datetime import date
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, jsonify, request, session, render_template, redirect, flash
 from models import db, Holding
 from cards import get_card, CardAPIError   # card lookup from tcgdex (cards.py)
 
@@ -135,3 +135,84 @@ def delete_holding(holding_id):
     db.session.delete(holding)
     db.session.commit()
     return '', 204
+
+
+# ---------- web pages ----------
+
+@holdings_bp.route('/collection')
+def collection_page():
+    user_id = session.get('user_id')
+    if user_id is None:
+        return redirect('/login')
+    holdings = Holding.query.filter_by(user_id=user_id).all()
+    return render_template('collection.html', holdings=holdings)
+
+
+@holdings_bp.route('/collection/add/<card_id>', methods=['GET', 'POST'])
+def add_page(card_id):
+    user_id = session.get('user_id')
+    if user_id is None:
+        return redirect('/login')
+    try:
+        card = get_card(card_id)
+    except CardAPIError:
+        flash('Could not reach the card API, try again in a minute.')
+        return redirect('/search')
+    if card is None:
+        return 'Card not found', 404
+
+    if request.method == 'POST':
+        try:
+            buy_price = read_price(request.form['buy_price'])
+            buy_date = read_date(request.form.get('buy_date'))
+        except (KeyError, ValueError):
+            flash('Enter a valid price and date.')
+            return render_template('add_card.html', card=card), 400
+        holding = Holding(user_id=user_id, card_id=card['id'], card_name=card['name'],
+                          set_name=card['set'], image_url=card['image'], current_price=card['price'],
+                          grade=request.form.get('grade'), buy_price=buy_price, buy_date=buy_date)
+        db.session.add(holding)
+        db.session.commit()
+        flash('Added ' + card['name'] + ' to your collection.')
+        return redirect('/collection')
+
+    return render_template('add_card.html', card=card)
+
+    
+
+@holdings_bp.route('/collection/<int:holding_id>/edit', methods=['GET', 'POST'])
+def edit_page(holding_id):
+    user_id = session.get('user_id')
+    if user_id is None:
+        return redirect('/login')
+    holding, error = find_holding(holding_id, user_id)
+    if error:
+        return 'Card not found in your collection', error
+
+    if request.method == 'POST':
+        try:
+            holding.buy_price = read_price(request.form['buy_price'])
+            holding.buy_date = read_date(request.form.get('buy_date'))
+        except (KeyError, ValueError):
+            flash('Enter a valid price and date.')
+            return render_template('edit_card.html', holding=holding), 400
+        holding.grade = request.form.get('grade')
+        db.session.commit()
+        flash('Card updated.')
+        return redirect('/collection')
+
+    return render_template('edit_card.html', holding=holding)
+
+
+@holdings_bp.route('/collection/<int:holding_id>/delete', methods=['POST'])
+def delete_page(holding_id):
+    user_id = session.get('user_id')
+    if user_id is None:
+        return redirect('/login')
+    holding, error = find_holding(holding_id, user_id)
+    if error:
+        return 'Card not found in your collection', error
+    db.session.delete(holding)
+    db.session.commit()
+    flash('Card removed.')
+    return redirect('/collection')

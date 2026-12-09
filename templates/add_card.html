@@ -1,0 +1,25 @@
+{% extends 'base.html' %} {% block content %}
+<h1>Add {{ card.name }}</h1>
+{% if card.image %}<img
+  src="{{ card.image }}"
+  alt="{{ card.name }}"
+  width="200"
+/>{% endif %}
+<p>{{ card.set }} #{{ card.number }}</p>
+<p>
+  Market price: {% if card.price is not none %}&euro;{{ '%.2f' % card.price }}{%
+  else %}no price available{% endif %}
+</p>
+<form method="POST">
+  <label>Price you paid (&euro;)</label>
+  <input type="number" name="buy_price" step="0.01" min="0" required />
+
+  <label>Grade (e.g. PSA 10 or Raw)</label>
+  <input type="text" name="grade" />
+
+  <label>Date bought</label>
+  <input type="date" name="buy_date" />
+
+  <button type="submit">Add to collection</button>
+</form>
+{% endblock %}
