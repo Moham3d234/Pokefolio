@@ -1,6 +1,6 @@
 import requests
 import requests_cache
-from flask import Blueprint, jsonify,  request
+from flask import Blueprint, jsonify,  request, render_template
 
 cards_bp = Blueprint('cards', __name__)
 
@@ -49,6 +49,7 @@ def get_card(card_id):
 
     card = response.json()
     return {'id' : card['id'], 'name': card['name'],'set': card['set']['name'], 'number': card.get('localId'), 'image': get_image(card), 'price': get_price(card),}                           
+  
     
 @cards_bp.route('/api/cards/search', methods=['GET'])
 def api_search():
@@ -61,6 +62,7 @@ def api_search():
         return jsonify({'error': str(e)}), 502
     return jsonify(cards), 200
 
+
 @cards_bp.route('/api/cards/<card_id>', methods=['GET'])
 def api_get_card(card_id):
     try:
@@ -71,3 +73,16 @@ def api_get_card(card_id):
     if card is None:
         return jsonify({'error': 'card not found'}), 404
     return jsonify(card), 200
+
+
+@cards_bp.route('search')
+def search_page():
+    name = request.args.get('name', '').strip()
+    cards = []
+    error = None
+    if name != '':
+        try:
+            cards = search_cards(name)
+        except CardAPIError:
+            error = "card search isn't working right now. Try again later."
+    return render_template('search.html', name=name, cards=cards, error=error)
