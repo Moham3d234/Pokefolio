@@ -45,7 +45,7 @@ def get_card(card_id):
     if response.status_code == 404:
         return None
     if not response.ok:
-        raise CardAPIError('TGCdex returned status ' + str(response.status_code))
+        raise CardAPIError('TCGdex returned status ' + str(response.status_code))
 
     card = response.json()
     return {'id' : card['id'], 'name': card['name'],'set': card['set']['name'], 'number': card.get('localId'), 'image': get_image(card), 'price': get_price(card),}                           
