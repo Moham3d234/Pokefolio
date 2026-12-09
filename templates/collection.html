@@ -1,0 +1,31 @@
+{% extends 'base.html' %} {% block content %}
+<h1>My collection</h1>
+<p>All prices in euros (cardmarket average).</p>
+
+<div class="cards">
+  {% for h in holdings %}
+  <div class="card">
+    {% if h.image_url %}<img
+      src="{{ h.image_url }}"
+      alt="{{ h.card_name }}"
+    />{% endif %}
+    <p><b>{{ h.card_name }}</b> {% if h.grade %}({{ h.grade }}){% endif %}</p>
+    <p>{{ h.set_name }}</p>
+    <p>Paid: &euro;{{ '%.2f' % h.buy_price }}</p>
+
+    {% if h.current_price is not none %}
+    <p>Worth now: &euro;{{ '%.2f' % h.current_price }}</p>
+    {% else %}
+    <p>No market price</p>
+    {% endif %}
+
+    <a href="/collection/{{ h.id }}/edit">Edit</a>
+    <form method="POST" action="/collection/{{ h.id }}/delete" class="inline">
+      <button type="submit">Delete</button>
+    </form>
+  </div>
+  {% else %}
+  <p>No cards yet. <a href="/search">Search for one</a> to add it.</p>
+  {% endfor %}
+</div>
+{% endblock %}

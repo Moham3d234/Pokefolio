@@ -1,0 +1,24 @@
+{% extends 'base.html' %} {% block content %}
+<h1>Edit {{ holding.card_name }}</h1>
+
+<form method="POST">
+  <label>Price you paid (&euro;)</label>
+  <input
+    type="number"
+    name="buy_price"
+    step="0.01"
+    min="0"
+    value="{{ holding.buy_price }}"
+    required
+  />
+
+  <label>Grade</label>
+  <input type="text" name="grade" value="{{ holding.grade or '' }}" />
+
+  <label>Date bought</label>
+  <input type="date" name="buy_date" value="{{ holding.buy_date or '' }}" />
+
+  <button type="submit">Save</button>
+</form>
+<p><a href="/collection">Back</a></p>
+{% endblock %}
