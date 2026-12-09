@@ -10,6 +10,8 @@ app = Flask(__name__)
 
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-key')
 app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL','sqlite:///pokefolio.db')
+#checks database connection is active before using it
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {'pool_pre_ping': True}
 
 db.init_app(app)
 
@@ -50,6 +52,9 @@ def server_error(e):
 
     
 if __name__ =='__main__':
-    app.run(host='0.0.0.0', port=8080, debug=True)
+
+    port=int(os.environ.get('PORT', 8080))
+    on_cloud_run = os.environ.get('K_SERVICE') is not None
+    app.run(host='0.0.0.0', port=port, debug= not on_cloud_run)
     
 
