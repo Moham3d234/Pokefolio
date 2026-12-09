@@ -1,5 +1,5 @@
 # holdings.py - the users card collection
-# add, view, edit and delete cards in your collection
+# add, view, edit, delete  and sell cards in your collection, and work out profit and loss
 # session['user_id'] gets set when you log in (auth.py)
 
 from datetime import date
@@ -33,6 +33,38 @@ def find_holding(holding_id, user_id):
     if holding.user_id != user_id:
         return None, 403   # card exists but belongs to someone else
     return holding, None
+
+def work_out_totals(holdings):
+    # unrealised = profit on cards you still have, realised = profit on cards you sold
+    totals = {'cards_owned': 0, 'cards_sold': 0, 'paid': 0, 'value_now': 0,
+              'unrealised': 0, 'realised': 0, 'no_price': 0}
+    for h in holdings:
+        if h.sold_price is not None:
+            totals['cards_sold'] += 1
+            totals['realised'] += h.sold_price - h.buy_price
+        else:
+            totals['cards_owned'] += 1
+            totals['paid'] += h.buy_price
+            if h.current_price is None:
+                totals['no_price'] += 1
+            else:
+                totals['value_now'] += h.current_price
+                totals['unrealised'] += h.current_price - h.buy_price
+    for key in ['paid', 'value_now', 'unrealised', 'realised']:
+        totals[key] = round(totals[key], 2)
+    return totals
+
+
+def refresh_prices(user_id):
+    # gets the latest price for every card the user still owns
+    holdings = Holding.query.filter_by(user_id=user_id, sold_price=None).all()
+    for h in holdings:
+        card = get_card(h.card_id)
+        if card is not None:
+            h.current_price = card['price']
+    db.session.commit()
+    return len(holdings)
+
 
 
 # ---------- REST API ----------
@@ -135,6 +167,51 @@ def delete_holding(holding_id):
     db.session.delete(holding)
     db.session.commit()
     return '', 204
+@holdings_bp.route('/api/holdings/<int:holding_id>/sell', methods=['POST'])
+def sell_holding(holding_id):
+    user_id = session.get('user_id')
+    if user_id is None:
+        return jsonify({'error': 'please log in'}), 401
+    holding, error = find_holding(holding_id, user_id)
+    if error == 404:
+        return jsonify({'error': 'card not found'}), 404
+    if error == 403:
+        return jsonify({'error': 'this card is not in your collection'}), 403
+    if holding.sold_price is not None:
+        return jsonify({'error': 'this card is already sold'}), 409
+
+    data = request.get_json(silent=True) or {}
+    try:
+        holding.sold_price = read_price(data.get('sold_price'))
+        holding.sold_date = read_date(data.get('sold_date')) or date.today()
+    except (TypeError, ValueError):
+        return jsonify({'error': 'sold_price must be a number and sold_date must be YYYY-MM-DD'}), 400
+
+    db.session.commit()
+    return jsonify(holding.to_dict()), 200
+
+
+@holdings_bp.route('/api/holdings/refresh-prices', methods=['POST'])
+def api_refresh_prices():
+    user_id = session.get('user_id')
+    if user_id is None:
+        return jsonify({'error': 'please log in'}), 401
+    try:
+        count = refresh_prices(user_id)
+    except CardAPIError as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 502
+    return jsonify({'updated': count}), 200
+
+
+@holdings_bp.route('/api/portfolio', methods=['GET'])
+def portfolio():
+    user_id = session.get('user_id')
+    if user_id is None:
+        return jsonify({'error': 'please log in'}), 401
+    holdings = Holding.query.filter_by(user_id=user_id).all()
+    return jsonify(work_out_totals(holdings)), 200
+
 
 
 # ---------- web pages ----------
@@ -145,7 +222,7 @@ def collection_page():
     if user_id is None:
         return redirect('/login')
     holdings = Holding.query.filter_by(user_id=user_id).all()
-    return render_template('collection.html', holdings=holdings)
+    return render_template('collection.html', holdings=holdings, totals=work_out_totals(holdings))
 
 
 @holdings_bp.route('/collection/add/<card_id>', methods=['GET', 'POST'])
@@ -175,6 +252,9 @@ def add_page(card_id):
         db.session.commit()
         flash('Added ' + card['name'] + ' to your collection.')
         return redirect('/collection')
+
+
+        
 
     return render_template('add_card.html', card=card)
 
@@ -215,4 +295,38 @@ def delete_page(holding_id):
     db.session.delete(holding)
     db.session.commit()
     flash('Card removed.')
+    return redirect('/collection')
+@holdings_bp.route('/collection/<int:holding_id>/sell', methods=['POST'])
+def sell_page(holding_id):
+    user_id = session.get('user_id')
+    if user_id is None:
+        return redirect('/login')
+    holding, error = find_holding(holding_id, user_id)
+    if error:
+        return 'Card not found in your collection', error
+    if holding.sold_price is not None:
+        flash('That card is already sold.')
+        return redirect('/collection')
+    try:
+        holding.sold_price = read_price(request.form['sold_price'])
+    except (KeyError, ValueError):
+        flash('Enter a valid sell price.')
+        return redirect('/collection')
+    holding.sold_date = date.today()
+    db.session.commit()
+    flash('Marked ' + holding.card_name + ' as sold.')
+    return redirect('/collection')
+
+
+@holdings_bp.route('/collection/refresh', methods=['POST'])
+def refresh_page():
+    user_id = session.get('user_id')
+    if user_id is None:
+        return redirect('/login')
+    try:
+        count = refresh_prices(user_id)
+        flash('Updated prices for ' + str(count) + ' cards.')
+    except CardAPIError:
+        db.session.rollback()
+        flash('Could not reach the card API, prices not updated.')
     return redirect('/collection')

@@ -2,6 +2,39 @@
 <h1>My collection</h1>
 <p>All prices in euros (cardmarket average).</p>
 
+<table>
+  <tr>
+    <td>Cards owned</td>
+    <td>{{ totals.cards_owned }}</td>
+  </tr>
+  <tr>
+    <td>Paid for cards owned</td>
+    <td>&euro;{{ '%.2f' % totals.paid }}</td>
+  </tr>
+  <tr>
+    <td>Worth now</td>
+    <td>&euro;{{ '%.2f' % totals.value_now }}</td>
+  </tr>
+  <tr>
+    <td>Unrealised profit</td>
+    <td>&euro;{{ '%.2f' % totals.unrealised }}</td>
+  </tr>
+  <tr>
+    <td>Realised profit (sold cards)</td>
+    <td>&euro;{{ '%.2f' % totals.realised }}</td>
+  </tr>
+</table>
+{% if totals.no_price > 0 %}
+<p>
+  {{ totals.no_price }} card(s) have no market price so they aren't counted in
+  "worth now".
+</p>
+{% endif %}
+
+<form method="POST" action="/collection/refresh">
+  <button type="submit">Refresh prices</button>
+</form>
+
 <div class="cards">
   {% for h in holdings %}
   <div class="card">
@@ -13,12 +46,27 @@
     <p>{{ h.set_name }}</p>
     <p>Paid: &euro;{{ '%.2f' % h.buy_price }}</p>
 
-    {% if h.current_price is not none %}
+    {% if h.sold_price is not none %}
+    <p>Sold for: &euro;{{ '%.2f' % h.sold_price }}</p>
+    <p>Profit: &euro;{{ '%.2f' % (h.sold_price - h.buy_price) }}</p>
+    {% else %} {% if h.current_price is not none %}
     <p>Worth now: &euro;{{ '%.2f' % h.current_price }}</p>
+    <p>Profit: &euro;{{ '%.2f' % (h.current_price - h.buy_price) }}</p>
     {% else %}
     <p>No market price</p>
     {% endif %}
-
+    <form method="POST" action="/collection/{{ h.id }}/sell">
+      <input
+        type="number"
+        name="sold_price"
+        step="0.01"
+        min="0"
+        placeholder="sold for"
+        required
+      />
+      <button type="submit">Sell</button>
+    </form>
+    {% endif %}
     <a href="/collection/{{ h.id }}/edit">Edit</a>
     <form method="POST" action="/collection/{{ h.id }}/delete" class="inline">
       <button type="submit">Delete</button>
