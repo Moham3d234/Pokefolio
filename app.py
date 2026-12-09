@@ -54,7 +54,6 @@ def server_error(e):
 if __name__ =='__main__':
 
     port=int(os.environ.get('PORT', 8080))
-    on_cloud_run = os.environ.get('K_SERVICE') is not None
+    # debug mode stays off on Cloud Run (K_SERVICE) and on Kubernetes (KUBERNETES_SERVICE_HOST)
+    on_cloud_run = os.environ.get('K_SERVICE') is not None or os.environ.get('KUBERNETES_SERVICE_HOST') is not None
     app.run(host='0.0.0.0', port=port, debug= not on_cloud_run)
-    
-
