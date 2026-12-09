@@ -1,7 +1,9 @@
 import os
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, request
+from werkzeug.exceptions import HTTPException
 from models import db
 from cards import cards_bp
+from holdings import holdings_bp
 
 app = Flask(__name__)
 
@@ -14,6 +16,7 @@ db.init_app(app)
 from auth import auth_bp
 app.register_blueprint(auth_bp)
 app.register_blueprint(cards_bp)
+app.register_blueprint(holdings_bp)
 
 if os.environ.get('CREATE_TABLES_ON_START', 'true') == 'true':
     with app.app_context():
@@ -26,7 +29,27 @@ def home():
 @app.route('/api/status')
 def status():
     return jsonify({'status': 'ok'}), 200
+
+# api routes send back json errors instead of flasks html error page
+# HTTPException covers all the normal errors like 404 and 405
+@app.errorhandler(HTTPException)
+def http_error(e):
+    if request.path.startswith('/api/'):
+        return jsonify({'error': e.description}), e.code
+    return e
+
+
+# anything else that goes wrong, undo any half done database change
+@app.errorhandler(Exception)
+def server_error(e):
+    db.session.rollback()
+    app.logger.exception('unexpected error')
+    if request.path.startswith('/api/'):
+        return jsonify({'error': 'something went wrong on the server'}), 500
+    return 'Something went wrong on our side.', 500
+
     
 if __name__ =='__main__':
     app.run(host='0.0.0.0', port=8080, debug=True)
+    
 
