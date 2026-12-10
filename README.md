@@ -6,8 +6,7 @@ Pokefolio tracks your Pokémon cards. Add the cards you own and what you paid, a
 
 **Uses:** Flask, Cloud SQL (PostgreSQL), TCGdex API, Cloud Run, Kubernetes (GKE).
 
-**Live app:** 
-(https://pokefolio-659146663846.europe-west2.run.app)
+**Live app:** https://pokefolio-659146663846.europe-west2.run.app
 
 ## How to use it
 1. Open the app and click **Register**. Make an account with a username and password.
@@ -22,19 +21,19 @@ Pokefolio tracks your Pokémon cards. Add the cards you own and what you paid, a
 You need to log in first for the collection routes. Example with curl:
 ```bash
 # register
-curl -X POST <CLOUD-RUN-URL>/api/register -H "Content-Type: application/json" -d '{"username":"ash","password":"pikachu123"}'
+curl -X POST https://pokefolio-659146663846.europe-west2.run.app/api/register -H "Content-Type: application/json" -d '{"username":"ash","password":"pikachu123"}'
 
 # log in (saves the login cookie)
-curl -c cookies.txt -X POST <CLOUD-RUN-URL>/api/login -H "Content-Type: application/json" -d '{"username":"ash","password":"pikachu123"}'
+curl -c cookies.txt -X POST https://pokefolio-659146663846.europe-west2.run.app/api/login -H "Content-Type: application/json" -d '{"username":"ash","password":"pikachu123"}'
 
 # search cards
-curl "<CLOUD-RUN-URL>/api/cards/search?name=pikachu"
+curl "https://pokefolio-659146663846.europe-west2.run.app/api/cards/search?name=pikachu"
 
 # add a card
-curl -b cookies.txt -X POST <CLOUD-RUN-URL>/api/holdings -H "Content-Type: application/json" -d '{"card_id":"base1-58","buy_price":20}'
+curl -b cookies.txt -X POST https://pokefolio-659146663846.europe-west2.run.app/api/holdings -H "Content-Type: application/json" -d '{"card_id":"base1-58","buy_price":20}'
 
 # see your cards
-curl -b cookies.txt <CLOUD-RUN-URL>/api/holdings
+curl -b cookies.txt https://pokefolio-659146663846.europe-west2.run.app/api/holdings
 ```
 
 ## How to deploy
