@@ -1,4 +1,5 @@
-From python:3.12-slim
+From python:3.12-slim 
+#small python image  to keep container light
 WORKDIR /myapp
 COPY . /myapp
 RUN pip install --no-cache-dir -r requirements.txt

@@ -1,3 +1,4 @@
+#cards.py is used by search page and holdings when car is added
 import requests
 import requests_cache
 from flask import Blueprint, jsonify,  request, render_template
@@ -7,8 +8,9 @@ cards_bp = Blueprint('cards', __name__)
 TCGDEX_URL = 'https://api.tcgdex.net/v2/en'
 
 
-
+#saves TGCdex replies in sqlite file for 1 hour
 requests_cache.install_cache('tcgdex_cache', backend='sqlite', expire_after=3600 )
+
 
 class CardAPIError(Exception):
     pass
@@ -19,7 +21,8 @@ def get_image(card):
     return None
 
 def get_price(card):
-
+   #cardmarket average price in euros, None if there is no price for it in TCGdex
+   #or {} prevents crash when pricing is missing
     pricing = card.get('pricing') or {}
     cardmarket = pricing.get('cardmarket') or {}
     return cardmarket.get('avg')
@@ -31,13 +34,13 @@ def search_cards(name):
         raise CardAPIError('could not conenct to TCGdex')
     if not response.ok:
         raise CardAPIError('TCGdex returned status ' + str(response.status_code))
-
+    #only keeps first 30 results and the main fields we need
     cards = []
     for card in response.json()[:30]:
         cards.append(({'id' : card['id'], 'name': card['name'], 'number': card.get('localId'), 'image': get_image(card),}))
     return cards
 
-def get_card(card_id):
+def get_card(card_id): #one card with its set and price
     try:
         response = requests.get(TCGDEX_URL + '/cards/' + card_id, timeout=5)
     except requests.exceptions.RequestException:
@@ -51,6 +54,7 @@ def get_card(card_id):
     return {'id' : card['id'], 'name': card['name'],'set': card['set']['name'], 'number': card.get('localId'), 'image': get_image(card), 'price': get_price(card),}                           
 
 
+#GET routes which return jsonify(..) with a status code 
 @cards_bp.route('/api/cards/search', methods=['GET'])
 def api_search():
     name = request.args.get('name', '').strip()

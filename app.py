@@ -8,7 +8,7 @@ from holdings import holdings_bp
 
 app = Flask(__name__)
 
-
+#secret key and db address come from environment variable in cloud so no passwords are in code, defaults only in local runs
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-key')
 app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL','sqlite:///pokefolio.db')
 #checks database connection is active before using it
@@ -29,14 +29,15 @@ if os.environ.get('FORCE_HTTPS') == 'true':
     def redirect_to_https():
         if not request.is_secure:
             return redirect(request.url.replace('http://', 'https://', 1), code=301)
-
+#connect flask-SQAlchemy to app
 db.init_app(app)
 
+#plug in routes from auth.py and card.py
 from auth import auth_bp
 app.register_blueprint(auth_bp)
 app.register_blueprint(cards_bp)
 app.register_blueprint(holdings_bp)
-
+#createse tables if they don't exist yet.
 if os.environ.get('CREATE_TABLES_ON_START', 'true') == 'true':
     with app.app_context():
         db.create_all()
