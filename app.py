@@ -1,6 +1,7 @@
 import os
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, redirect
 from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 from models import db
 from cards import cards_bp
 from holdings import holdings_bp
@@ -12,6 +13,22 @@ app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-key')
 app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL','sqlite:///pokefolio.db')
 #checks database connection is active before using it
 app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {'pool_pre_ping': True}
+
+# cloud run handles https before the request reaches flask, so trust its X-Forwarded-Proto header
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1)
+
+# only on where FORCE_HTTPS=true is set (cloud run), not on kubernetes or locally
+if os.environ.get('FORCE_HTTPS') == 'true':
+    # login cookie is only sent over https and can't be read by javascript
+    app.config['SESSION_COOKIE_SECURE'] = True
+    app.config['SESSION_COOKIE_HTTPONLY'] = True
+    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+
+    # send any http request to the https version
+    @app.before_request
+    def redirect_to_https():
+        if not request.is_secure:
+            return redirect(request.url.replace('http://', 'https://', 1), code=301)
 
 db.init_app(app)
 
@@ -54,7 +71,6 @@ def server_error(e):
 if __name__ =='__main__':
 
     port=int(os.environ.get('PORT', 8080))
-    on_cloud_run = os.environ.get('K_SERVICE') is not None
+    # debug mode stays off on Cloud Run (K_SERVICE) and on Kubernetes (KUBERNETES_SERVICE_HOST)
+    on_cloud_run = os.environ.get('K_SERVICE') is not None or os.environ.get('KUBERNETES_SERVICE_HOST') is not None
     app.run(host='0.0.0.0', port=port, debug= not on_cloud_run)
-    
-

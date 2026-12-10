@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pokefolio
+  labels:
+    app: pokefolio
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pokefolio
+  template:
+    metadata:
+      labels:
+        app: pokefolio
+    spec:
+      serviceAccountName: pokefolio-ksa
+      containers:
+        - name: pokefolio
+          image: europe-west2-docker.pkg.dev/pokefolio-517017/pokefolio/pokefolio:v1
+          ports:
+            - containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            - name: CREATE_TABLES_ON_START
+              value: "false"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: pokefolio-secret
+                  key: database-url
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: pokefolio-secret
+                  key: secret-key
+          volumeMounts:
+            - name: cloudsql
+              mountPath: /cloudsql
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /api/status
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+        - name: cloud-sql-proxy
+          image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.1
+          args:
+            - "--unix-socket=/cloudsql"
+            - "pokefolio-517017:europe-west2:pokefolio-db"
+          securityContext:
+            runAsNonRoot: true
+          volumeMounts:
+            - name: cloudsql
+              mountPath: /cloudsql
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+
+      volumes:
+        - name: cloudsql
+          emptyDir: {}
