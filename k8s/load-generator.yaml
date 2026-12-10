@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load-generator
+spec:
+  replicas: 5
+  selector:
+    matchLabels:
+      app: load-generator
+  template:
+    metadata:
+      labels:
+        app: load-generator
+    spec:
+      containers:
+        - name: load
+          image: busybox
+          command: ["/bin/sh", "-c"]
+          args: ["while true; do wget -q -O /dev/null http://pokefolio-service/; done"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 64Mi
